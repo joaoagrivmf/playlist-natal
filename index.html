@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Playlist de Natal</title>
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Figtree:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f6f7f4,#0b1712);--card:light-dark(#ffffff,#13241c);--ink:light-dark(#13201a,#eef3ef);--mut:light-dark(#5b6a62,#9fb3a8);
+--pine:#0f3d2e;--red:#d7263d;--line:light-dark(#dfe5e1,#24372d);--chip:light-dark(#eef2ef,#1b3126)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+header{background:var(--pine);color:#fff;position:relative;overflow:hidden}
+header svg.deco{position:absolute;right:-20px;bottom:-10px;width:min(40vw,320px);height:auto;opacity:.9;pointer-events:none}
+.wrap{max-width:1000px;margin:0 auto;padding:0 18px}
+.hero{padding:28px 0 22px;position:relative;z-index:1}
+h1{font:400 clamp(32px,6vw,48px)/1.05 "Young Serif",Georgia,serif;margin:0 0 8px}
+.sub{margin:0 0 16px;color:#cfe3d8;max-width:520px}
+.stats{display:flex;flex-wrap:wrap;gap:22px;margin-bottom:6px}
+.stat b{display:block;font:400 28px/1 "Young Serif",Georgia,serif}
+.stat span{font-size:13px;color:#cfe3d8}
+.btn{border:0;border-radius:999px;padding:11px 18px;min-height:44px;font-weight:700;text-decoration:none;display:inline-flex;align-items:center;gap:8px;line-height:1.2}
+.btn.red{background:var(--red);color:#fff}
+.btn.ghost{background:rgba(255,255,255,.14);color:#fff}
+.btn.sm{padding:8px 14px;min-height:40px;font-size:14px}
+.btn.line{background:var(--chip);color:var(--ink)}
+/* player */
+.player{position:sticky;top:0;z-index:5;background:#0a2a1f;color:#fff;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+.pin{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:16px;align-items:center;padding:12px 18px;max-width:1000px;margin:0 auto}
+.vid{aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden;position:relative}
+.vid iframe,.vid #yt{position:absolute;inset:0;width:100%;height:100%;border:0}
+.vid .ph{position:absolute;inset:0;display:grid;place-items:center;color:#9fb3a8;font-size:14px;text-align:center;padding:10px}
+.now .k{font-size:13px;color:#9fb3a8}
+.now .nt{font:400 22px/1.2 "Young Serif",Georgia,serif;margin:2px 0}
+.now .na{color:#cfe3d8;font-size:14px}
+.prog{height:6px;background:rgba(255,255,255,.15);border-radius:6px;margin:10px 0 4px;cursor:pointer;position:relative}
+.prog i{position:absolute;left:0;top:0;bottom:0;background:var(--red);border-radius:6px;width:0}
+.times{display:flex;justify-content:space-between;font-size:12px;color:#9fb3a8;font-variant-numeric:tabular-nums}
+.pc{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;align-items:center}
+.pb{border:0;border-radius:999px;min-height:44px;min-width:44px;padding:8px 14px;background:rgba(255,255,255,.14);color:#fff;font-weight:700;font-size:15px}
+.pb.main{background:var(--red);min-width:64px}
+.pb[aria-pressed=true]{background:#fff;color:#0a2a1f}
+.perr{color:#ffb3bd;font-size:13px;margin-top:6px}
+.perr a{color:#fff}
+@media(max-width:640px){.pin{grid-template-columns:minmax(0,1fr)}.vid{max-height:200px}.now .nt{font-size:19px}}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:20px 0 6px}
+.chip{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:8px 14px;min-height:40px;font-size:14px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.newg{display:flex;gap:8px;margin-left:auto;flex-wrap:wrap}
+.newg input{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:8px 12px;min-height:40px;font-size:16px;width:200px}
+section.group{background:var(--card);border:1px solid var(--line);border-radius:16px;margin:16px 0;overflow:hidden}
+.ghead{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line)}
+.gname{border:1px solid transparent;background:transparent;color:var(--ink);border-radius:8px;padding:4px 6px;flex:1 1 180px;font:400 22px/1.2 "Young Serif",Georgia,serif}
+.gname:hover,.gname:focus{border-color:var(--line)}
+.gmeta{color:var(--mut);font-size:14px}
+.gbtns{display:flex;gap:6px;flex-wrap:wrap}
+ol{list-style:none;margin:0;padding:0}
+li.s{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line)}
+li.s:last-child{border-bottom:0}
+li.s.on{background:light-dark(#fdecef,#2a1a1e)}
+li.s.on .t::before{content:"♪ ";color:var(--red)}
+.flag{font-size:12px;font-weight:700;border-radius:6px;padding:3px 7px;color:#fff;width:42px;text-align:center}
+.f-BR{background:#1f8a4c}.f-PT{background:#b3202f}.f-US{background:#2b4c9b}
+.t{font-weight:700;line-height:1.3}
+.a{color:var(--mut);font-size:14px}
+.d{color:var(--mut);font-variant-numeric:tabular-nums;font-size:14px;text-align:right}
+.ctl{grid-column:2/4;display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}
+.ib{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:10px;min-height:40px;min-width:40px;padding:6px 10px;font-size:14px;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+.ib.play{background:var(--red);border-color:var(--red);color:#fff;font-weight:700}
+.ib.rm{color:var(--red)}
+.ctl select{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;min-height:40px;padding:6px 8px;font-size:14px;max-width:180px}
+.empty{padding:16px;color:var(--mut)}
+details.box{margin:16px 0;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 16px}
+details.box summary{cursor:pointer;font-weight:700;min-height:32px}
+.rrow{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line);flex-wrap:wrap}
+textarea{width:100%;min-height:90px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:10px;font-size:14px}
+.msg{font-size:14px;color:var(--mut);margin:6px 0}
+footer{color:var(--mut);font-size:13px;padding:8px 0 40px}
+@media(max-width:600px){.newg{margin-left:0;width:100%}.newg input{flex:1}li.s{padding:12px}.ctl{grid-column:1/4}}
+</style>
+</head>
+<body>
+<header>
+<svg class="deco" viewBox="0 0 300 260" aria-hidden="true">
+<g fill="#1f6b4c"><polygon points="150,20 230,140 70,140"/><polygon points="150,70 260,220 40,220"/></g>
+<rect x="135" y="220" width="30" height="30" fill="#6b3f22"/>
+<g fill="#d7263d"><circle cx="120" cy="120" r="9"/><circle cx="185" cy="170" r="9"/><circle cx="110" cy="195" r="9"/><circle cx="210" cy="205" r="8"/></g>
+<g fill="#f3c94b"><circle cx="160" cy="105" r="7"/><circle cx="140" cy="165" r="7"/><circle cx="85" cy="210" r="6"/><polygon points="150,2 156,16 171,16 159,25 164,40 150,31 136,40 141,25 129,16 144,16"/></g>
+</svg>
+<div class="wrap hero">
+<h1>Playlist de Natal</h1>
+<p class="sub">Clássicos e sucessos de Natal do Brasil, de Portugal e dos EUA, tocando aqui mesmo, sem sair da página.</p>
+<div class="stats">
+<div class="stat"><b id="sTime">—</b><span>tempo total</span></div>
+<div class="stat"><b id="sCount">—</b><span>músicas</span></div>
+<div class="stat"><b id="sMix">—</b><span>BR · PT · EUA</span></div>
+</div>
+</div>
+</header>
+
+<div class="player" aria-label="Player">
+<div class="pin">
+<div class="vid"><div id="yt"></div><div class="ph" id="ph">Toque ▶ numa música ou em "Tocar tudo" para começar.</div></div>
+<div class="now">
+<div class="k" id="pk">Nada tocando</div>
+<div class="nt" id="pt">Playlist de Natal</div>
+<div class="na" id="pa">—</div>
+<div class="prog" id="prog" role="slider" aria-label="Posição da música" tabindex="0"><i id="bar"></i></div>
+<div class="times"><span id="tc">0:00</span><span id="td">0:00</span></div>
+<div class="pc">
+<button class="pb" id="bPrev" aria-label="Anterior">⏮</button>
+<button class="pb main" id="bPlay" aria-label="Tocar ou pausar">▶</button>
+<button class="pb" id="bNext" aria-label="Próxima">⏭</button>
+<button class="pb" id="bShuf" aria-pressed="false">Aleatório</button>
+<button class="pb" id="bAll">Tocar tudo</button>
+<button class="pb" id="bTrechos">Só trechos</button>
+</div>
+<div class="perr" id="perr" hidden></div>
+</div>
+</div>
+</div>
+
+<main class="wrap">
+<div class="bar" role="group" aria-label="Filtrar por país">
+<button class="chip" data-f="ALL" aria-pressed="true">Todas</button>
+<button class="chip" data-f="BR" aria-pressed="false">Brasil</button>
+<button class="chip" data-f="PT" aria-pressed="false">Portugal</button>
+<button class="chip" data-f="US" aria-pressed="false">EUA</button>
+<form class="newg" id="newG">
+<input id="newGName" placeholder="Nome do novo grupo" aria-label="Nome do novo grupo" maxlength="40">
+<button class="btn line sm" type="submit">Criar grupo</button>
+</form>
+</div>
+<div id="groups"></div>
+<details class="box" id="remBox"><summary id="remSum">Removidas (0)</summary><div id="remList"></div></details>
+<details class="box">
+<summary>Trazer ou levar seus grupos</summary>
+<p class="msg">Suas mudanças ficam salvas neste aparelho. Para levar para outro aparelho, copie aqui e cole lá.</p>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+<button class="btn line sm" id="bCopy" type="button">Copiar meus dados</button>
+<button class="btn line sm" id="bImp" type="button">Colar e aplicar</button>
+</div>
+<textarea id="impTxt" placeholder="Cole aqui os dados copiados da outra versão" aria-label="Dados para importar"></textarea>
+<p class="msg" id="impMsg"></p>
+</details>
+<footer>Durações aproximadas. "Trecho" toca 30 segundos perto do refrão. "YT Music" abre a faixa no YouTube Music. Se algum vídeo não puder tocar aqui, o player pula para a próxima e mostra o link.</footer>
+</main>
+
+<script>
+{
+const SONGS=[
+["yXQViqx6GMY","All I Want for Christmas Is You","Mariah Carey","US",241,58],
+["TFsZy9t-qDc","Rockin' Around the Christmas Tree","Brenda Lee","US",126,30],
+["ZnDmmiiFSUU","Jingle Bell Rock","Bobby Helms","US",131,30],
+["E8gmARGvPlI","Last Christmas","Wham!","US",268,50],
+["cbZTfrhcamA","It's the Most Wonderful Time of the Year","Andy Williams","US",151,20],
+["v5ryZdpEHqM","White Christmas","Bing Crosby","US",184,40],
+["wKhRnZZ0cJI","The Christmas Song","Nat King Cole","US",192,30],
+["0bhsXykXxfg","It's Beginning to Look a Lot Like Christmas","Michael Bublé","US",206,40],
+["5scoEYw0UKQ","A Holly Jolly Christmas","Burl Ives","US",135,25],
+["eH9WvamtAIs","Feliz Navidad","José Feliciano","US",184,40],
+["Rnil5LyK_B0","Let It Snow! Let It Snow! Let It Snow!","Dean Martin","US",118,30],
+["EM2Fnp_qnE8","Underneath the Tree","Kelly Clarkson","US",230,50],
+["nlR0MkrRklg","Santa Tell Me","Ariana Grande","US",204,45],
+["-tJtsKngXJU","Have Yourself a Merry Little Christmas","Frank Sinatra","US",170,30],
+["4EvZOXEoJ84","Christmas (Baby Please Come Home)","Darlene Love","US",166,35],
+["B6WnnZRSKYs","Blue Christmas","Elvis Presley","US",128,25],
+["RasL_erhu4Y","Rudolph the Red-Nosed Reindeer","Gene Autry","US",189,40],
+["YiadNVhaGwk","Run Rudolph Run","Chuck Berry","US",164,30],
+["HhiUOCo8LYQ","Santa Claus Is Coming to Town","The Jackson 5","US",150,30],
+["XZTzai1H9DM","Sleigh Ride","The Ronettes","US",182,35],
+["HTCFi4l3nkY","Santa Baby","Eartha Kitt","US",205,40],
+["LUjn3RpkcKY","Mistletoe","Justin Bieber","US",182,45],
+["s8jtfgvSCJ4","Happy Xmas (War Is Over)","John Lennon & Yoko Ono","US",214,50],
+["xp9rK8FmYog","Little Saint Nick","The Beach Boys","US",122,25],
+["8aW5n_dV8VY","Jingle Bells","Frank Sinatra","US",121,25],
+["KbKDxxA__so","Então é Natal","Simone","BR",270,60],
+["hzuqHOMFMMQ","Vem Chegando o Natal","Aline Barros","BR",210,45],
+["egdOoD2fvMM","Natal Todo Dia","Roupa Nova","BR",250,60],
+["vnPbEqi23fE","Um Feliz Natal","Ivan Lins e José Feliciano","BR",220,50],
+["iUL3Tf6SosA","Natal das Crianças","Blecaute","BR",160,30],
+["1uftQyBjNvk","Natal Branco","Roupa Nova","BR",200,45],
+["fJy6rp4maDU","Boas Festas","Carlos Galhardo","BR",180,30],
+["_AcyrDPSkGM","Noite Feliz","Padre Marcelo Rossi","BR",220,45],
+["U0Fooilq4qc","Natal dos Simples","José Afonso","PT",140,25],
+["TEM7LQnLTKI","Nesta Noite Branca","Anjos e Susana","PT",230,50],
+["Fqx23z6sc7U","Presépio de Lata","Rui Veloso","PT",210,45],
+["Q9uT-ZIMVTE","Carta para o Pai Natal","Boss AC","PT",240,50],
+["d-Txin5c7Eo","A Todos um Bom Natal","Coro de Santo Amaro de Oeiras","PT",190,30],
+["JsCFMkS2PIA","Natal Mais Uma Vez","Luísa Sobral","PT",180,40]
+];
+
+const BY=Object.fromEntries(SONGS.map(s=>[s[0],{id:s[0],title:s[1],artist:s[2],c:s[3],dur:s[4],t:s[5]}]));
+const CN={BR:"BR",PT:"PT",US:"EUA"};
+const KEY="natal-playlist-v1";
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt=s=>{const h=Math.floor(s/3600),m=Math.floor(s%3600/60),r=s%60;return h?`${h}h${String(m).padStart(2,"0")}`:`${m}:${String(r).padStart(2,"0")}`};
+const fmtD=s=>{s=Math.max(0,Math.floor(s||0));return `${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`};
+const $=id=>document.getElementById(id);
+let filter="ALL";
+
+function fresh(){return {v:1,groups:[{id:"g0",name:"Natal 2026",ids:SONGS.map(s=>s[0])}],removed:[]}}
+function normalize(st){
+  if(!st||!Array.isArray(st.groups)||!st.groups.length) st=fresh();
+  st.removed=(st.removed||[]).filter(id=>BY[id]);
+  const seen=new Set(st.removed);
+  st.groups=st.groups.map(g=>({id:String(g.id),name:String(g.name||"Grupo").slice(0,40),ids:(g.ids||[]).filter(id=>BY[id]&&!seen.has(id)&&(seen.add(id),true))}));
+  for(const s of SONGS) if(!seen.has(s[0])) st.groups[0].ids.push(s[0]);
+  return st;
+}
+function loadLocal(){try{const r=localStorage.getItem(KEY);return r?JSON.parse(r):null}catch(e){return null}}
+function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}}
+let state=normalize(loadLocal());
+const vis=id=>filter==="ALL"||BY[id].c===filter;
+const G=id=>state.groups.find(g=>g.id===id);
+
+/* ---------- player ---------- */
+let yt=null,ytReady=false,queue=[],qi=-1,mode="full",shuffle=false,curId=null,trechoTimer=null,pendingLoad=null;
+function loadAPI(){
+  if(window.YT&&YT.Player){makePlayer();return}
+  const s=document.createElement("script");s.src="https://www.youtube.com/iframe_api";document.head.appendChild(s);
+}
+window.onYouTubeIframeAPIReady=makePlayer;
+function makePlayer(){
+  if(yt)return;
+  yt=new YT.Player("yt",{width:"100%",height:"100%",playerVars:{playsinline:1,rel:0,modestbranding:1,origin:location.origin},
+    events:{onReady:()=>{ytReady=true;if(pendingLoad){const p=pendingLoad;pendingLoad=null;startSong(p.id,p.start)}},
+            onStateChange:onState,onError:onErr}});
+}
+function startSong(id,start){
+  curId=id;$("ph").hidden=true;$("perr").hidden=true;
+  if(!ytReady){pendingLoad={id,start};loadAPI();return}
+  yt.loadVideoById({videoId:id,startSeconds:start||0});
+  clearTimeout(trechoTimer);
+  if(mode==="trecho") trechoTimer=setTimeout(()=>next(true),30000);
+  paintNow();render();
+}
+function playQueue(ids,startAt,m){
+  if(!ids.length)return;
+  mode=m||"full";
+  queue=shuffle?shuf(ids.slice()):ids.slice();
+  if(startAt){const i=queue.indexOf(startAt);if(i>0){queue.splice(i,1);queue.unshift(startAt)}}
+  qi=0;startSong(queue[0],mode==="trecho"?BY[queue[0]].t:0);
+}
+function shuf(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function next(auto){
+  if(qi<queue.length-1){qi++;const id=queue[qi];startSong(id,mode==="trecho"?BY[id].t:0)}
+  else if(auto){clearTimeout(trechoTimer);if(ytReady)yt.pauseVideo();$("pk").textContent="Fim da fila"}
+}
+function prev(){
+  if(ytReady&&yt.getCurrentTime&&yt.getCurrentTime()>5&&mode==="full"){yt.seekTo(0,true);return}
+  if(qi>0){qi--;const id=queue[qi];startSong(id,mode==="trecho"?BY[id].t:0)}
+}
+function onState(e){
+  const S=YT.PlayerState;
+  $("bPlay").textContent=e.data===S.PLAYING?"⏸":"▶";
+  if(e.data===S.ENDED&&mode==="full")next(true);
+}
+function onErr(){
+  const s=BY[curId];
+  const p=$("perr");p.hidden=false;
+  p.innerHTML=`"${esc(s?s.title:"")}" não pode tocar fora do YouTube. <a href="https://www.youtube.com/watch?v=${esc(curId)}" target="_blank" rel="noopener">Abrir no YouTube</a>. Pulando para a próxima.`;
+  setTimeout(()=>next(true),2500);
+}
+function paintNow(){
+  const s=BY[curId];if(!s)return;
+  $("pk").textContent=(mode==="trecho"?"Trecho · ":"Tocando · ")+(queue.length>1?`${qi+1} de ${queue.length}`:"1 música");
+  $("pt").textContent=s.title;$("pa").textContent=`${s.artist} · ${CN[s.c]}`;
+  document.title=`♪ ${s.title} · Playlist de Natal`;
+}
+setInterval(()=>{
+  if(!ytReady||!yt.getDuration)return;
+  const d=yt.getDuration()||0,c=yt.getCurrentTime()||0;
+  $("bar").style.width=d?(c/d*100)+"%":"0";
+  $("tc").textContent=fmtD(c);$("td").textContent=fmtD(d);
+},500);
+$("prog").addEventListener("click",e=>{if(!ytReady||!yt.getDuration)return;const r=e.currentTarget.getBoundingClientRect();yt.seekTo((e.clientX-r.left)/r.width*yt.getDuration(),true)});
+$("prog").addEventListener("keydown",e=>{if(!ytReady)return;const c=yt.getCurrentTime();if(e.key==="ArrowRight")yt.seekTo(c+10,true);if(e.key==="ArrowLeft")yt.seekTo(Math.max(0,c-10),true)});
+$("bPlay").onclick=()=>{
+  if(!curId){playQueue(allVisible());return}
+  if(!ytReady)return;
+  yt.getPlayerState()===YT.PlayerState.PLAYING?yt.pauseVideo():yt.playVideo();
+};
+$("bNext").onclick=()=>next(false);
+$("bPrev").onclick=prev;
+$("bShuf").onclick=()=>{shuffle=!shuffle;$("bShuf").setAttribute("aria-pressed",shuffle);
+  if(queue.length&&qi>=0){const rest=queue.slice(qi+1);queue=queue.slice(0,qi+1).concat(shuffle?shuf(rest):orderAfter(rest))}};
+function orderAfter(rest){const all=state.groups.flatMap(g=>g.ids);return rest.sort((a,b)=>all.indexOf(a)-all.indexOf(b))}
+const allVisible=()=>state.groups.flatMap(g=>g.ids).filter(vis);
+$("bAll").onclick=()=>playQueue(allVisible(),null,"full");
+$("bTrechos").onclick=()=>playQueue(allVisible(),null,"trecho");
+
+/* ---------- list ---------- */
+function render(){
+  const all=state.groups.flatMap(g=>g.ids);
+  $("sTime").textContent=fmt(all.reduce((a,id)=>a+BY[id].dur,0));
+  $("sCount").textContent=all.length;
+  const cnt=c=>all.filter(id=>BY[id].c===c).length;
+  $("sMix").textContent=`${cnt("BR")} · ${cnt("PT")} · ${cnt("US")}`;
+  const opts=g=>state.groups.map(o=>`<option value="${esc(o.id)}"${o.id===g.id?" selected":""}>${esc(o.name)}</option>`).join("");
+  $("groups").innerHTML=state.groups.map((g,gi)=>{
+    const ids=g.ids.filter(vis);
+    const gt=g.ids.reduce((a,id)=>a+BY[id].dur,0);
+    const rows=ids.map(id=>{const s=BY[id];const i=g.ids.indexOf(id);const d=`data-g="${esc(g.id)}" data-id="${esc(id)}"`;return `<li class="s${id===curId?" on":""}">
+<span class="flag f-${s.c}">${CN[s.c]}</span>
+<div><div class="t">${esc(s.title)}</div><div class="a">${esc(s.artist)}</div></div>
+<span class="d">${fmtD(s.dur)}</span>
+<div class="ctl">
+<button class="ib play" data-act="play" ${d} aria-label="Tocar ${esc(s.title)}">&#9654; Tocar</button>
+<button class="ib" data-act="trecho" ${d}>Trecho</button>
+<a class="ib" href="https://music.youtube.com/watch?v=${esc(id)}" target="_blank" rel="noopener">YT Music</a>
+<button class="ib" data-act="up" ${d} aria-label="Subir"${i===0?" disabled":""}>&#8593;</button>
+<button class="ib" data-act="down" ${d} aria-label="Descer"${i===g.ids.length-1?" disabled":""}>&#8595;</button>
+${state.groups.length>1?`<select data-act="move" ${d} aria-label="Mover para grupo">${opts(g)}</select>`:""}
+<button class="ib rm" data-act="rm" ${d}>Remover</button>
+</div></li>`}).join("");
+    return `<section class="group">
+<div class="ghead">
+<input class="gname" value="${esc(g.name)}" data-act="rename" data-g="${esc(g.id)}" aria-label="Nome do grupo" maxlength="40">
+<span class="gmeta">${g.ids.length} músicas · ${fmt(gt)}</span>
+<div class="gbtns">
+<button class="btn red sm" data-act="gplay" data-g="${esc(g.id)}"${ids.length?"":" disabled"}>Tocar grupo</button>
+<a class="btn line sm" href="${ids.length?"https://www.youtube.com/watch_videos?video_ids="+ids.slice(0,50).join(","):"#"}" target="_blank" rel="noopener">No YouTube</a>
+${gi>0?`<button class="btn line sm" data-act="gup" data-g="${esc(g.id)}">Subir grupo</button>`:""}
+${state.groups.length>1?`<button class="btn line sm" data-act="gdel" data-g="${esc(g.id)}">Desfazer grupo</button>`:""}
+</div></div>
+<ol>${rows||`<li class="empty">${g.ids.length?"Nenhuma música deste país neste grupo.":"Grupo vazio. Use \"Mover para\" numa música para trazê-la para cá."}</li>`}</ol>
+</section>`}).join("");
+  $("remSum").textContent=`Removidas (${state.removed.length})`;
+  $("remList").innerHTML=state.removed.length?state.removed.map(id=>{const s=BY[id];return `<div class="rrow"><span><b>${esc(s.title)}</b> · ${esc(s.artist)} · ${CN[s.c]}</span><button class="ib" data-act="restore" data-id="${esc(id)}">Devolver à lista</button></div>`}).join(""):`<p class="a">Nenhuma música removida.</p>`;
+}
+function change(fn){fn();state=normalize(state);saveLocal();render()}
+
+document.addEventListener("click",e=>{
+  const b=e.target.closest("button[data-act]");if(!b)return;
+  const a=b.dataset.act,g=G(b.dataset.g),id=b.dataset.id;
+  if(a==="play"){const ids=g.ids.filter(vis);playQueue(ids.slice(ids.indexOf(id)).concat(ids.slice(0,ids.indexOf(id))),id,"full")}
+  if(a==="trecho"){mode="trecho";queue=[id];qi=0;startSong(id,BY[id].t)}
+  if(a==="gplay")playQueue(g.ids.filter(vis),null,"full");
+  if(a==="rm")change(()=>{g.ids=g.ids.filter(x=>x!==id);state.removed.push(id)});
+  if(a==="restore")change(()=>{state.removed=state.removed.filter(x=>x!==id)});
+  if(a==="up"||a==="down")change(()=>{const i=g.ids.indexOf(id),j=a==="up"?i-1:i+1;if(j<0||j>=g.ids.length)return;[g.ids[i],g.ids[j]]=[g.ids[j],g.ids[i]]});
+  if(a==="gup")change(()=>{const i=state.groups.indexOf(g);if(i>0)[state.groups[i-1],state.groups[i]]=[state.groups[i],state.groups[i-1]]});
+  if(a==="gdel")change(()=>{const i=state.groups.indexOf(g);const to=state.groups[i===0?1:0];to.ids.push(...g.ids);state.groups.splice(i,1)});
+});
+document.addEventListener("change",e=>{
+  const t=e.target;
+  if(t.dataset.act==="move")change(()=>{const from=G(t.dataset.g),to=G(t.value);if(!to||to===from)return;from.ids=from.ids.filter(x=>x!==t.dataset.id);to.ids.push(t.dataset.id)});
+  if(t.dataset.act==="rename"){const v=t.value.trim();change(()=>{G(t.dataset.g).name=v||"Grupo"})}
+});
+document.addEventListener("keydown",e=>{if(e.target.classList&&e.target.classList.contains("gname")&&e.key==="Enter")e.target.blur()});
+$("newG").addEventListener("submit",e=>{
+  e.preventDefault();const n=$("newGName").value.trim();if(!n)return;
+  change(()=>{state.groups.push({id:"g"+Date.now().toString(36),name:n.slice(0,40),ids:[]})});$("newGName").value="";
+});
+for(const c of document.querySelectorAll(".chip")) c.addEventListener("click",()=>{filter=c.dataset.f;for(const o of document.querySelectorAll(".chip"))o.setAttribute("aria-pressed",o===c);render()});
+
+/* ---------- import / export ---------- */
+$("bCopy").onclick=()=>{
+  const txt=JSON.stringify(state);$("impTxt").value=txt;
+  navigator.clipboard.writeText(txt).then(()=>$("impMsg").textContent="Copiado.").catch(()=>$("impMsg").textContent="Selecione o texto acima e copie.");
+};
+$("bImp").onclick=()=>{
+  try{const st=JSON.parse($("impTxt").value);if(!st||!Array.isArray(st.groups))throw 0;state=normalize(st);saveLocal();render();$("impMsg").textContent="Pronto: grupos e removidas aplicados."}
+  catch(e){$("impMsg").textContent="Não reconheci esses dados. Copie de novo na outra versão."}
+};
+
+render();
+loadAPI();
+}
+</script>
+</body>
+</html>
