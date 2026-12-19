@@ -40,8 +40,7 @@ h1{font:400 clamp(32px,6vw,48px)/1.05 "Young Serif",Georgia,serif;margin:0 0 8px
 .now .k{font-size:13px;color:#9fb3a8}
 .now .nt{font:400 22px/1.2 "Young Serif",Georgia,serif;margin:2px 0}
 .now .na{color:#cfe3d8;font-size:14px}
-.prog{height:6px;background:rgba(255,255,255,.15);border-radius:6px;margin:10px 0 4px;cursor:pointer;position:relative}
-.prog i{position:absolute;left:0;top:0;bottom:0;background:var(--red);border-radius:6px;width:0}
+#seek{width:100%;margin:10px 0 2px;height:28px;accent-color:#d7263d;cursor:pointer;background:transparent}
 .times{display:flex;justify-content:space-between;font-size:12px;color:#9fb3a8;font-variant-numeric:tabular-nums}
 .pc{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;align-items:center}
 .pb{border:0;border-radius:999px;min-height:44px;min-width:44px;padding:8px 14px;background:rgba(255,255,255,.14);color:#fff;font-weight:700;font-size:15px}
@@ -50,6 +49,21 @@ h1{font:400 clamp(32px,6vw,48px)/1.05 "Young Serif",Georgia,serif;margin:0 0 8px
 .perr{color:#ffb3bd;font-size:13px;margin-top:6px}
 .perr a{color:#fff}
 @media(max-width:640px){.pin{grid-template-columns:minmax(0,1fr)}.vid{max-height:200px}.now .nt{font-size:19px}}
+/* modo lateral */
+body.side header{display:none}
+body.side #app{display:grid;grid-template-columns:400px minmax(0,1fr);height:100vh;height:100dvh}
+body.side #list{order:-1;overflow-y:auto;height:100vh;height:100dvh;max-width:none;margin:0;padding:0 10px;border-right:1px solid var(--line);background:var(--bg)}
+body.side .player{position:relative;height:100vh;height:100dvh;display:flex;align-items:center;box-shadow:none;overflow-y:auto}
+body.side .pin{grid-template-columns:minmax(0,1fr);max-width:1200px;width:100%;padding:16px 24px}
+body.side .vid{max-height:68vh;width:100%;margin:0 auto}
+body.side .now .nt{font-size:28px}
+body.side.hideList #app{grid-template-columns:minmax(0,1fr)}
+body.side.hideList #list{display:none}
+#bList{display:none}body.side #bList{display:inline-flex}
+@media(max-width:800px){
+ body.side #app{grid-template-columns:minmax(0,1fr)}
+ body.side #list{position:fixed;left:0;top:0;bottom:0;width:min(88vw,400px);z-index:20;box-shadow:8px 0 30px rgba(0,0,0,.35)}
+}
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:20px 0 6px}
 .chip{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:8px 14px;min-height:40px;font-size:14px}
 .chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
@@ -111,6 +125,7 @@ footer{color:var(--mut);font-size:13px;padding:8px 0 40px}
 </div>
 </header>
 
+<div id="app">
 <div class="player" aria-label="Player">
 <div class="pin">
 <div class="vid"><div id="yt"></div><div class="ph" id="ph">Toque ▶ numa música ou em "Tocar tudo" para começar.</div></div>
@@ -118,15 +133,17 @@ footer{color:var(--mut);font-size:13px;padding:8px 0 40px}
 <div class="k" id="pk">Nada tocando</div>
 <div class="nt" id="pt">Playlist de Natal</div>
 <div class="na" id="pa">—</div>
-<div class="prog" id="prog" role="slider" aria-label="Posição da música" tabindex="0"><i id="bar"></i></div>
+<input type="range" id="seek" min="0" max="1000" step="1" value="0" aria-label="Posição da música">
 <div class="times"><span id="tc">0:00</span><span id="td">0:00</span></div>
 <div class="pc">
+<button class="pb" id="bList" aria-pressed="true">☰ Playlist</button>
 <button class="pb" id="bPrev" aria-label="Anterior">⏮</button>
 <button class="pb main" id="bPlay" aria-label="Tocar ou pausar">▶</button>
 <button class="pb" id="bNext" aria-label="Próxima">⏭</button>
 <button class="pb" id="bShuf" aria-pressed="false">Aleatório</button>
 <button class="pb" id="bAll">Tocar tudo</button>
 <button class="pb" id="bTrechos">Só trechos</button>
+<button class="pb" id="bSide" aria-pressed="false">Modo lateral</button>
 <a class="pb" id="bApp" href="#" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center">Abrir no app YouTube</a>
 </div>
 <div class="perr" id="perr" hidden></div>
@@ -134,7 +151,7 @@ footer{color:var(--mut);font-size:13px;padding:8px 0 40px}
 </div>
 </div>
 
-<main class="wrap">
+<main class="wrap" id="list">
 <div class="bar" role="group" aria-label="Filtrar por país">
 <button class="chip" data-f="ALL" aria-pressed="true">Todas</button>
 <button class="chip" data-f="BR" aria-pressed="false">Brasil</button>
@@ -159,6 +176,7 @@ footer{color:var(--mut);font-size:13px;padding:8px 0 40px}
 </details>
 <footer>"App" abre a fila no app do YouTube a partir daquela música, com seu Premium e sem anúncios (até 50 faixas). O botão ⋯ mostra trecho, YouTube Music, ordem, grupo e remover. Durações aproximadas. "Trecho" toca 30 segundos perto do refrão. "YT Music" abre a faixa no YouTube Music. Se algum vídeo não puder tocar aqui, o player pula para a próxima e mostra o link.</footer>
 </main>
+</div>
 
 <script>
 {
@@ -201,7 +219,20 @@ const SONGS=[
 ["Fqx23z6sc7U","Presépio de Lata","Rui Veloso","PT",210,45],
 ["Q9uT-ZIMVTE","Carta para o Pai Natal","Boss AC","PT",240,50],
 ["d-Txin5c7Eo","A Todos um Bom Natal","Coro de Santo Amaro de Oeiras","PT",190,30],
-["JsCFMkS2PIA","Natal Mais Uma Vez","Luísa Sobral","PT",180,40]
+["JsCFMkS2PIA","Natal Mais Uma Vez","Luísa Sobral","PT",180,40],
+["W3MjI5HdXNs","Cartão de Natal","Luiz Gonzaga","BR",170,35],
+["7MBVDRuH-xs","Boas Festas","Maria Bethânia","BR",180,40],
+["0JF8XVOfkfw","O Velhinho","Dominguinhos","BR",160,30],
+["V7Yb80QkA4s","Véspera de Natal","Adoniran Barbosa","BR",160,30],
+["lwW9dMDX3l0","Papai Noel, Velho Batuta","Garotos Podres","BR",130,25],
+["6v5AtrfCPtk","Natal Brasileiro (Que Natal É Esse)","Jorge Ben Jor","BR",210,45],
+["X4oS2t0fJKE","É Natal","Fernando Farinha","PT",180,35],
+["psaHN-5lDbI","Queixa ao Pai Natal","Os Azeitonas","PT",200,45],
+["1ZA9Bl7wZi0","Quando Chega o Natal","Deolinda","PT",210,45],
+["dOvHQk01H20","O Teu Natal","Miguel Ângelo","PT",220,50],
+["2Fa6G1-S0FE","Magia do Natal","Calema, Anselmo Ralph, Anjos e outros","PT",240,55],
+["5aB3QFqIr9k","É Natal (Jingle Bell Rocks)","Cuca Roseta","PT",150,30],
+["Ud1ydi9Bn1k","História Verdadeira de Natal","José Cid","PT",220,45]
 ];
 
 const BY=Object.fromEntries(SONGS.map(s=>[s[0],{id:s[0],title:s[1],artist:s[2],c:s[3],dur:s[4],t:s[5]}]));
@@ -283,14 +314,26 @@ function paintNow(){
   $("pt").textContent=s.title;$("pa").textContent=`${s.artist} · ${CN[s.c]}`;
   document.title=`♪ ${s.title} · Playlist de Natal`;
 }
+let dragging=false;
+const seek=$("seek");
 setInterval(()=>{
-  if(!ytReady||!yt.getDuration)return;
+  if(!ytReady||!yt.getDuration||dragging)return;
   const d=yt.getDuration()||0,c=yt.getCurrentTime()||0;
-  $("bar").style.width=d?(c/d*100)+"%":"0";
+  seek.value=d?Math.round(c/d*1000):0;
   $("tc").textContent=fmtD(c);$("td").textContent=fmtD(d);
 },500);
-$("prog").addEventListener("click",e=>{if(!ytReady||!yt.getDuration)return;const r=e.currentTarget.getBoundingClientRect();yt.seekTo((e.clientX-r.left)/r.width*yt.getDuration(),true)});
-$("prog").addEventListener("keydown",e=>{if(!ytReady)return;const c=yt.getCurrentTime();if(e.key==="ArrowRight")yt.seekTo(c+10,true);if(e.key==="ArrowLeft")yt.seekTo(Math.max(0,c-10),true)});
+const seekStart=()=>{dragging=true};
+seek.addEventListener("pointerdown",seekStart);seek.addEventListener("touchstart",seekStart,{passive:true});
+seek.addEventListener("input",()=>{dragging=true;if(ytReady&&yt.getDuration)$("tc").textContent=fmtD(seek.value/1000*yt.getDuration())});
+seek.addEventListener("change",()=>{if(ytReady&&yt.getDuration){yt.seekTo(seek.value/1000*yt.getDuration(),true);if(mode==="trecho"){clearTimeout(trechoTimer);trechoTimer=setTimeout(()=>next(true),30000)}}dragging=false});
+/* modo lateral */
+const UIKEY="natal-ui-v1";
+function setSide(on,hide){document.body.classList.toggle("side",on);document.body.classList.toggle("hideList",on&&!!hide);
+  $("bSide").setAttribute("aria-pressed",on);$("bSide").textContent=on?"Modo lista":"Modo lateral";$("bList").setAttribute("aria-pressed",!(on&&hide));
+  try{localStorage.setItem(UIKEY,JSON.stringify({side:on,hide:!!hide}))}catch(e){}}
+$("bSide").onclick=()=>setSide(!document.body.classList.contains("side"),false);
+$("bList").onclick=()=>setSide(true,!document.body.classList.contains("hideList"));
+try{const u=JSON.parse(localStorage.getItem(UIKEY)||"null");if(u&&u.side)setSide(true,u.hide)}catch(e){}
 $("bPlay").onclick=()=>{
   if(!curId){playQueue(allVisible());return}
   if(!ytReady)return;
