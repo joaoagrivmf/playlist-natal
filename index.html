@@ -92,7 +92,8 @@ body:not(.selecting) .ckcell{display:none}
 .panel[hidden]{display:none}
 .panel .lbl{font-size:13px;color:var(--mut);margin-right:2px}
 .gchip{border:1px solid var(--line);background:var(--chip);color:var(--ink);border-radius:999px;padding:5px 12px;min-height:36px;font-size:14px}
-.gchip[aria-current=true]{background:var(--ink);color:var(--bg)}
+.gchip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.selbar .gchip[aria-pressed=true]{background:var(--bg);color:var(--ink)}
 .lnk{border:1px solid var(--line);border-radius:10px;padding:6px 10px;min-height:36px;display:inline-flex;align-items:center;color:var(--ink);text-decoration:none;font-size:14px}
 .empty{padding:14px;color:var(--mut)}
 /* selection bar */
@@ -195,7 +196,7 @@ body.side.hideList #list{display:none}
 <textarea id="impTxt" placeholder="Cole aqui os dados copiados da outra versão" aria-label="Dados para importar"></textarea>
 <p class="msg" id="impMsg"></p>
 </details>
-<footer>Cada grupo toca do início ao fim. No player, escolha tocar as músicas completas ou só 30 segundos perto do refrão, em ordem ou aleatória. Toque no ícone de seleção para escolher várias músicas e pô-las num grupo. Durações aproximadas.</footer>
+<footer>Cada grupo toca do início ao fim. No player, escolha tocar as músicas completas ou só 30 segundos perto do refrão, em ordem ou aleatória. Uma música pode estar em vários grupos: no ⋯ marque os grupos dela, ou selecione várias músicas e adicione a um ou mais grupos de uma vez. Durações aproximadas.</footer>
 <div class="selbar" id="selbar"></div>
 </main>
 </div>
@@ -285,14 +286,14 @@ const S={
 const svg=(n,fill)=>`<svg class="i${fill?" fill":""}" viewBox="0 0 24 24" aria-hidden="true">${fill?P[n]:S[n]}</svg>`;
 
 /* ---------- estado ---------- */
-let filter="ALL",openRow=null,selected=new Set();
+let filter="ALL",openRow=null,selected=new Set(),selTargets=new Set();
 function fresh(){return {v:1,groups:[{id:"g0",name:"Natal 2026",ids:SONGS.map(s=>s[0])}],removed:[]}}
 function normalize(st){
   if(!st||!Array.isArray(st.groups)||!st.groups.length) st=fresh();
   st.removed=(st.removed||[]).filter(id=>BY[id]);
-  const seen=new Set(st.removed);
-  st.groups=st.groups.map(g=>({id:String(g.id),name:String(g.name||"Grupo").slice(0,40),ids:(g.ids||[]).filter(id=>BY[id]&&!seen.has(id)&&(seen.add(id),true))}));
-  for(const s of SONGS) if(!seen.has(s[0])) st.groups[0].ids.push(s[0]);
+  const rem=new Set(st.removed),inAny=new Set();
+  st.groups=st.groups.map(g=>{const own=new Set();return {id:String(g.id),name:String(g.name||"Grupo").slice(0,40),ids:(g.ids||[]).filter(id=>BY[id]&&!rem.has(id)&&!own.has(id)&&(own.add(id),inAny.add(id),true))}});
+  for(const s of SONGS) if(!rem.has(s[0])&&!inAny.has(s[0])) st.groups[0].ids.push(s[0]);
   return st;
 }
 function loadLocal(){try{const r=localStorage.getItem(KEY);return r?JSON.parse(r):null}catch(e){return null}}
@@ -398,7 +399,7 @@ $("bList").onclick=()=>setSide(true,!ui.hide);
 
 /* ---------- lista ---------- */
 function render(){
-  const all=state.groups.flatMap(g=>g.ids);
+  const all=[...new Set(state.groups.flatMap(g=>g.ids))];
   $("sTime").textContent=fmt(all.reduce((a,id)=>a+BY[id].dur,0));
   $("sCount").textContent=all.length;
   const cnt=c=>all.filter(id=>BY[id].c===c).length;
@@ -408,7 +409,7 @@ function render(){
     const ids=g.ids.filter(vis);
     const gt=g.ids.reduce((a,id)=>a+BY[id].dur,0);
     const rows=ids.map(id=>{const s=BY[id];const i=g.ids.indexOf(id);const d=`data-g="${esc(g.id)}" data-id="${esc(id)}"`;
-      const chips=state.groups.map(o=>`<button class="gchip" data-act="moveto" data-to="${esc(o.id)}" ${d} aria-current="${o.id===g.id}">${esc(o.name)}</button>`).join("");
+      const chips=state.groups.map(o=>`<button class="gchip" data-act="toggleg" data-to="${esc(o.id)}" ${d} aria-pressed="${o.ids.includes(id)}">${o.ids.includes(id)?"✓ ":""}${esc(o.name)}</button>`).join("");
       return `<li class="s${id===curId?" on":""}${selected.has(id)?" sel":""}">
 <div class="row">
 <span class="ckcell"><input type="checkbox" class="ck" data-act="ck" ${d} ${selected.has(id)?"checked":""} aria-label="Selecionar ${esc(s.title)}"></span>
@@ -417,17 +418,18 @@ function render(){
 <span class="d">${fmtD(s.dur)}</span>
 <div class="acts">
 <button class="ic red" data-act="play" ${d} aria-label="Tocar a partir de ${esc(s.title)}" title="Tocar daqui até o fim do grupo">${svg("play",true)}</button>
-<button class="ic" data-act="more" ${d} aria-expanded="${openRow===id}" aria-label="Mais opções" title="Mais opções">${svg("more")}</button>
+<button class="ic" data-act="more" ${d} aria-expanded="${openRow===g.id+"|"+id}" aria-label="Mais opções" title="Mais opções">${svg("more")}</button>
 </div></div>
-<div class="panel"${openRow===id?"":" hidden"}>
+<div class="panel"${openRow===g.id+"|"+id?"":" hidden"}>
 <button class="ic" data-act="clip1" ${d} aria-label="Ouvir 30 segundos" title="Ouvir 30 segundos">${svg("clip")}</button>
 <a class="ic" href="https://music.youtube.com/watch?v=${esc(id)}" target="_blank" rel="noopener" aria-label="Abrir no YouTube Music" title="YouTube Music">${svg("music")}</a>
 <button class="ic" data-act="up" ${d} aria-label="Subir" title="Subir"${i===0?" disabled":""}>${svg("up")}</button>
 <button class="ic" data-act="down" ${d} aria-label="Descer" title="Descer"${i===g.ids.length-1?" disabled":""}>${svg("down")}</button>
-<button class="ic warn" data-act="rm" ${d} aria-label="Remover da playlist" title="Remover">${svg("trash")}</button>
+${state.groups.filter(o=>o.ids.includes(id)).length>1?`<button class="ic" data-act="out" ${d} aria-label="Tirar deste grupo" title="Tirar deste grupo">${svg("ungroup")}</button>`:""}
+<button class="ic warn" data-act="rm" ${d} aria-label="Remover de todos os grupos" title="Remover de todos os grupos">${svg("trash")}</button>
 <span class="a">${fmtD(s.dur)}</span>
 <span style="flex-basis:100%;height:0"></span>
-<span class="lbl">Grupo:</span>${chips}<button class="gchip" data-act="moveto" data-to="__new" ${d}>+ Novo</button>
+<span class="lbl">Grupos:</span>${chips}<button class="gchip" data-act="toggleg" data-to="__new" ${d}>+ Novo</button>
 </div></li>`}).join("");
     const isClosed=closed.has(g.id);
     return `<section class="group${isClosed?" closed":""}">
@@ -440,7 +442,7 @@ function render(){
 ${gi>0?`<button class="ic" data-act="gup" data-g="${esc(g.id)}" aria-label="Subir grupo" title="Subir grupo">${svg("up")}</button>`:""}
 ${state.groups.length>1?`<button class="ic" data-act="gdel" data-g="${esc(g.id)}" aria-label="Desfazer grupo" title="Desfazer grupo (as músicas voltam para outro grupo)">${svg("ungroup")}</button>`:""}
 </div></div>
-<ol>${rows||`<li class="empty">${g.ids.length?"Nenhuma música deste país neste grupo.":"Grupo vazio. Selecione músicas e toque no nome deste grupo para trazê-las."}</li>`}</ol>
+<ol>${rows||`<li class="empty">${g.ids.length?"Nenhuma música deste país neste grupo.":"Grupo vazio. Selecione músicas e adicione a este grupo."}</li>`}</ol>
 </section>`}).join("");
   $("remSum").textContent=`Removidas (${state.removed.length})`;
   $("remList").innerHTML=state.removed.length?state.removed.map(id=>{const s=BY[id];return `<div class="rrow"><span><b>${esc(s.title)}</b> · ${esc(s.artist)} · ${CN[s.c]}</span><button class="ic" data-act="restore" data-id="${esc(id)}" aria-label="Devolver à playlist" title="Devolver">${svg("restore")}</button></div>`}).join(""):`<p class="a">Nenhuma música removida.</p>`;
@@ -448,9 +450,11 @@ ${state.groups.length>1?`<button class="ic" data-act="gdel" data-g="${esc(g.id)}
 }
 function renderSel(){
   const n=selected.size;
-  $("selbar").innerHTML=`<b>${n} selecionada${n===1?"":"s"}</b><span>Pôr em:</span>`+
-    state.groups.map(o=>`<button class="gchip" data-act="selto" data-to="${esc(o.id)}"${n?"":" disabled"}>${esc(o.name)}</button>`).join("")+
-    `<button class="gchip" data-act="selto" data-to="__new"${n?"":" disabled"}>+ Novo grupo</button>`+
+  for(const x of [...selTargets]) if(!G(x)) selTargets.delete(x);
+  $("selbar").innerHTML=`<b>${n} selecionada${n===1?"":"s"}</b><span>Adicionar a:</span>`+
+    state.groups.map(o=>`<button class="gchip" data-act="seltg" data-to="${esc(o.id)}" aria-pressed="${selTargets.has(o.id)}">${selTargets.has(o.id)?"✓ ":""}${esc(o.name)}</button>`).join("")+
+    `<button class="gchip" data-act="selnew">+ Novo grupo</button>`+
+    `<button class="gchip" data-act="selapply" style="background:var(--red);border-color:var(--red);color:#fff"${n&&selTargets.size?"":" disabled"}>Adicionar</button>`+
     `<button class="gchip" data-act="selnone">Limpar</button><button class="gchip" data-act="selexit">Concluir</button>`;
 }
 function change(fn){fn();state=normalize(state);saveLocal();render()}
@@ -458,30 +462,33 @@ function newGroup(){
   const n=(prompt("Nome do novo grupo")||"").trim();if(!n)return null;
   const g={id:"g"+Date.now().toString(36),name:n.slice(0,40),ids:[]};state.groups.push(g);return g;
 }
-function moveIds(ids,toId){
-  let to=toId==="__new"?newGroup():G(toId);if(!to)return false;
-  for(const id of ids){const from=groupOf(id);if(from&&from!==to)from.ids=from.ids.filter(x=>x!==id);if(!to.ids.includes(id))to.ids.push(id)}
-  return true;
+function toggleIn(id,toId){
+  const to=toId==="__new"?newGroup():G(toId);if(!to)return;
+  if(to.ids.includes(id)){if(state.groups.filter(x=>x.ids.includes(id)).length>1)to.ids=to.ids.filter(x=>x!==id);else alert("A música precisa ficar em pelo menos um grupo. Para tirá-la de todos, use a lixeira.")}
+  else to.ids.push(id);
 }
 function setSel(on){document.body.classList.toggle("selecting",on);$("bSel").setAttribute("aria-pressed",on);if(!on)selected.clear();render()}
 
 document.addEventListener("click",e=>{
   const b=e.target.closest("[data-act]");if(!b||b.tagName==="INPUT")return;
   const a=b.dataset.act,g=G(b.dataset.g),id=b.dataset.id;
-  if(a==="more"){openRow=openRow===id?null:id;render();return}
+  if(a==="more"){const k=g.id+"|"+id;openRow=openRow===k?null:k;render();return}
   if(a==="play"){playGroup(g,id);return}
   if(a==="clip1"){singleClip=true;queue=[id];qi=0;qGroup=null;startSong(id);return}
   if(a==="gplay"){playGroup(g);return}
   if(a==="fold"){const s=new Set(ui.closed);s.has(g.id)?s.delete(g.id):s.add(g.id);ui.closed=[...s];saveUI();render();return}
-  if(a==="moveto"){change(()=>{moveIds([id],b.dataset.to)});return}
-  if(a==="selto"){const ids=[...selected];change(()=>{if(moveIds(ids,b.dataset.to))selected.clear()});return}
+  if(a==="toggleg"){change(()=>{toggleIn(id,b.dataset.to)});return}
+  if(a==="seltg"){selTargets.has(b.dataset.to)?selTargets.delete(b.dataset.to):selTargets.add(b.dataset.to);renderSel();return}
+  if(a==="selnew"){change(()=>{const ng=newGroup();if(ng)selTargets.add(ng.id)});return}
+  if(a==="selapply"){const ids=[...selected];change(()=>{for(const gid of selTargets){const to=G(gid);if(to)for(const x of ids)if(!to.ids.includes(x))to.ids.push(x)}selected.clear();selTargets.clear()});return}
   if(a==="selnone"){selected.clear();render();return}
   if(a==="selexit"){setSel(false);return}
-  if(a==="rm")change(()=>{g.ids=g.ids.filter(x=>x!==id);state.removed.push(id);selected.delete(id)});
+  if(a==="rm")change(()=>{for(const x of state.groups)x.ids=x.ids.filter(y=>y!==id);state.removed.push(id);selected.delete(id)});
+  if(a==="out")change(()=>{toggleIn(id,g.id)});
   if(a==="restore")change(()=>{state.removed=state.removed.filter(x=>x!==id)});
   if(a==="up"||a==="down")change(()=>{const i=g.ids.indexOf(id),j=a==="up"?i-1:i+1;if(j<0||j>=g.ids.length)return;[g.ids[i],g.ids[j]]=[g.ids[j],g.ids[i]]});
   if(a==="gup")change(()=>{const i=state.groups.indexOf(g);if(i>0)[state.groups[i-1],state.groups[i]]=[state.groups[i],state.groups[i-1]]});
-  if(a==="gdel")change(()=>{const i=state.groups.indexOf(g);const to=state.groups[i===0?1:0];to.ids.push(...g.ids);state.groups.splice(i,1)});
+  if(a==="gdel")change(()=>{const i=state.groups.indexOf(g);const to=state.groups[i===0?1:0];for(const x of g.ids)if(!to.ids.includes(x)&&!state.groups.some(o=>o!==g&&o.ids.includes(x)))to.ids.push(x);state.groups.splice(i,1)});
 });
 document.addEventListener("change",e=>{
   const t=e.target;
