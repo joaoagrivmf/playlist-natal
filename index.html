@@ -62,16 +62,22 @@ section.group{background:var(--card);border:1px solid var(--line);border-radius:
 .gmeta{color:var(--mut);font-size:14px}
 .gbtns{display:flex;gap:6px;flex-wrap:wrap}
 ol{list-style:none;margin:0;padding:0}
-li.s{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line)}
+li.s{border-bottom:1px solid var(--line)}
 li.s:last-child{border-bottom:0}
+.row{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:5px 10px 5px 14px;min-height:50px}
 li.s.on{background:light-dark(#fdecef,#2a1a1e)}
 li.s.on .t::before{content:"♪ ";color:var(--red)}
-.flag{font-size:12px;font-weight:700;border-radius:6px;padding:3px 7px;color:#fff;width:42px;text-align:center}
+.flag{font-size:11px;font-weight:700;border-radius:6px;padding:2px 0;color:#fff;width:36px;text-align:center}
 .f-BR{background:#1f8a4c}.f-PT{background:#b3202f}.f-US{background:#2b4c9b}
-.t{font-weight:700;line-height:1.3}
+.line1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.t{font-weight:700}
 .a{color:var(--mut);font-size:14px}
-.d{color:var(--mut);font-variant-numeric:tabular-nums;font-size:14px;text-align:right}
-.ctl{grid-column:2/4;display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}
+.d{color:var(--mut);font-variant-numeric:tabular-nums;font-size:13px}
+.acts{display:flex;gap:4px}
+.acts .ib{min-height:40px;min-width:40px;padding:4px 8px;justify-content:center}
+.ctl{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:0 14px 10px 60px}
+.ctl[hidden]{display:none}
+@media(max-width:600px){.row{padding-left:10px;gap:8px}.d{display:none}.ctl{padding-left:10px}}
 .ib{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:10px;min-height:40px;min-width:40px;padding:6px 10px;font-size:14px;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
 .ib.play{background:var(--red);border-color:var(--red);color:#fff;font-weight:700}
 .ib.rm{color:var(--red)}
@@ -83,7 +89,7 @@ details.box summary{cursor:pointer;font-weight:700;min-height:32px}
 textarea{width:100%;min-height:90px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:10px;font-size:14px}
 .msg{font-size:14px;color:var(--mut);margin:6px 0}
 footer{color:var(--mut);font-size:13px;padding:8px 0 40px}
-@media(max-width:600px){.newg{margin-left:0;width:100%}.newg input{flex:1}li.s{padding:12px}.ctl{grid-column:1/4}}
+@media(max-width:600px){.newg{margin-left:0;width:100%}.newg input{flex:1}}
 </style>
 </head>
 <body>
@@ -121,6 +127,7 @@ footer{color:var(--mut);font-size:13px;padding:8px 0 40px}
 <button class="pb" id="bShuf" aria-pressed="false">Aleatório</button>
 <button class="pb" id="bAll">Tocar tudo</button>
 <button class="pb" id="bTrechos">Só trechos</button>
+<a class="pb" id="bApp" href="#" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center">Abrir no app YouTube</a>
 </div>
 <div class="perr" id="perr" hidden></div>
 </div>
@@ -150,7 +157,7 @@ footer{color:var(--mut);font-size:13px;padding:8px 0 40px}
 <textarea id="impTxt" placeholder="Cole aqui os dados copiados da outra versão" aria-label="Dados para importar"></textarea>
 <p class="msg" id="impMsg"></p>
 </details>
-<footer>Durações aproximadas. "Trecho" toca 30 segundos perto do refrão. "YT Music" abre a faixa no YouTube Music. Se algum vídeo não puder tocar aqui, o player pula para a próxima e mostra o link.</footer>
+<footer>"App" abre a fila no app do YouTube a partir daquela música, com seu Premium e sem anúncios (até 50 faixas). O botão ⋯ mostra trecho, YouTube Music, ordem, grupo e remover. Durações aproximadas. "Trecho" toca 30 segundos perto do refrão. "YT Music" abre a faixa no YouTube Music. Se algum vídeo não puder tocar aqui, o player pula para a próxima e mostra o link.</footer>
 </main>
 
 <script>
@@ -204,7 +211,8 @@ const esc=v=>String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"
 const fmt=s=>{const h=Math.floor(s/3600),m=Math.floor(s%3600/60),r=s%60;return h?`${h}h${String(m).padStart(2,"0")}`:`${m}:${String(r).padStart(2,"0")}`};
 const fmtD=s=>{s=Math.max(0,Math.floor(s||0));return `${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`};
 const $=id=>document.getElementById(id);
-let filter="ALL";
+let filter="ALL",openRow=null;
+const appLink=ids=>ids.length?"https://www.youtube.com/watch_videos?video_ids="+ids.slice(0,50).join(","):"#";
 
 function fresh(){return {v:1,groups:[{id:"g0",name:"Natal 2026",ids:SONGS.map(s=>s[0])}],removed:[]}}
 function normalize(st){
@@ -299,6 +307,7 @@ $("bTrechos").onclick=()=>playQueue(allVisible(),null,"trecho");
 
 /* ---------- list ---------- */
 function render(){
+  $("bApp").href=appLink(curId&&queue.length?queue.slice(qi):allVisible());
   const all=state.groups.flatMap(g=>g.ids);
   $("sTime").textContent=fmt(all.reduce((a,id)=>a+BY[id].dur,0));
   $("sCount").textContent=all.length;
@@ -308,13 +317,19 @@ function render(){
   $("groups").innerHTML=state.groups.map((g,gi)=>{
     const ids=g.ids.filter(vis);
     const gt=g.ids.reduce((a,id)=>a+BY[id].dur,0);
-    const rows=ids.map(id=>{const s=BY[id];const i=g.ids.indexOf(id);const d=`data-g="${esc(g.id)}" data-id="${esc(id)}"`;return `<li class="s${id===curId?" on":""}">
+    const rows=ids.map(id=>{const s=BY[id];const i=g.ids.indexOf(id);const d=`data-g="${esc(g.id)}" data-id="${esc(id)}"`;const from=ids.slice(ids.indexOf(id));return `<li class="s${id===curId?" on":""}">
+<div class="row">
 <span class="flag f-${s.c}">${CN[s.c]}</span>
-<div><div class="t">${esc(s.title)}</div><div class="a">${esc(s.artist)}</div></div>
+<div class="line1"><span class="t">${esc(s.title)}</span> <span class="a">· ${esc(s.artist)}</span></div>
 <span class="d">${fmtD(s.dur)}</span>
-<div class="ctl">
-<button class="ib play" data-act="play" ${d} aria-label="Tocar ${esc(s.title)}">&#9654; Tocar</button>
-<button class="ib" data-act="trecho" ${d}>Trecho</button>
+<div class="acts">
+<button class="ib play" data-act="play" ${d} aria-label="Tocar ${esc(s.title)} aqui">&#9654;</button>
+<a class="ib" href="${appLink(from)}" target="_blank" rel="noopener" aria-label="Abrir no app YouTube a partir de ${esc(s.title)}" title="App YouTube a partir desta">App</a>
+<button class="ib" data-act="more" ${d} aria-expanded="${openRow===id}" aria-label="Mais opções">&#8943;</button>
+</div></div>
+<div class="ctl"${openRow===id?"":" hidden"}>
+<span class="a">${fmtD(s.dur)}</span>
+<button class="ib" data-act="trecho" ${d}>Trecho 30s</button>
 <a class="ib" href="https://music.youtube.com/watch?v=${esc(id)}" target="_blank" rel="noopener">YT Music</a>
 <button class="ib" data-act="up" ${d} aria-label="Subir"${i===0?" disabled":""}>&#8593;</button>
 <button class="ib" data-act="down" ${d} aria-label="Descer"${i===g.ids.length-1?" disabled":""}>&#8595;</button>
@@ -327,7 +342,7 @@ ${state.groups.length>1?`<select data-act="move" ${d} aria-label="Mover para gru
 <span class="gmeta">${g.ids.length} músicas · ${fmt(gt)}</span>
 <div class="gbtns">
 <button class="btn red sm" data-act="gplay" data-g="${esc(g.id)}"${ids.length?"":" disabled"}>Tocar grupo</button>
-<a class="btn line sm" href="${ids.length?"https://www.youtube.com/watch_videos?video_ids="+ids.slice(0,50).join(","):"#"}" target="_blank" rel="noopener">No YouTube</a>
+<a class="btn line sm" href="${appLink(ids)}" target="_blank" rel="noopener">Abrir no app YouTube</a>
 ${gi>0?`<button class="btn line sm" data-act="gup" data-g="${esc(g.id)}">Subir grupo</button>`:""}
 ${state.groups.length>1?`<button class="btn line sm" data-act="gdel" data-g="${esc(g.id)}">Desfazer grupo</button>`:""}
 </div></div>
@@ -342,6 +357,7 @@ document.addEventListener("click",e=>{
   const b=e.target.closest("button[data-act]");if(!b)return;
   const a=b.dataset.act,g=G(b.dataset.g),id=b.dataset.id;
   if(a==="play"){const ids=g.ids.filter(vis);playQueue(ids.slice(ids.indexOf(id)).concat(ids.slice(0,ids.indexOf(id))),id,"full")}
+  if(a==="more"){openRow=openRow===id?null:id;render();return}
   if(a==="trecho"){mode="trecho";queue=[id];qi=0;startSong(id,BY[id].t)}
   if(a==="gplay")playQueue(g.ids.filter(vis),null,"full");
   if(a==="rm")change(()=>{g.ids=g.ids.filter(x=>x!==id);state.removed.push(id)});
